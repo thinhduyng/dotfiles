@@ -1,0 +1,17 @@
+# Global clangd configuration (overridden by project-local .clangd / .clang-tidy).
+Diagnostics:
+  ClangTidy:
+    Add:
+      - cppcoreguidelines-*
+      - modernize-*
+      - bugprone-*
+      - performance-*
+    Remove:
+      # Overly noisy checks in day-to-day C++ code:
+      - cppcoreguidelines-avoid-magic-numbers
+      - readability-magic-numbers
+      - modernize-use-trailing-return-type
+      - bugprone-easily-swappable-parameters
+      - cppcoreguidelines-pro-bounds-avoid-unchecked-container-access
+      - cppcoreguidelines-pro-bounds-constant-array-index
+

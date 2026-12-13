@@ -1,0 +1,40 @@
+-- Template — copy this file to lua/plugins/<name>.lua for each plugin.
+--
+-- Everything here is commented out, so this file does nothing on its own.
+-- The loader (lua/config/plugins.lua) requires every *.lua file in this
+-- folder, so a new file is picked up automatically on the next launch.
+--
+-- Pattern: declare with vim.pack.add({...}), then configure right below.
+-- Keep declaration + config together, one plugin (or plugin + its deps)
+-- per file.
+--
+-- ── Basic plugin ────────────────────────────────────────────────────────
+--
+-- vim.pack.add({
+--   { src = "https://github.com/nvim-treesitter/nvim-treesitter" },
+-- })
+-- require("nvim-treesitter.configs").setup({
+--   ensure_installed = { "lua", "vim", "vimdoc" },
+--   highlight = { enable = true },
+-- })
+--
+-- ── Pin a branch, tag, or semver range with `version` ───────────────────
+--
+-- vim.pack.add({
+--   { src = "https://github.com/neovim/nvim-lspconfig", version = "master" },
+--   { src = "https://github.com/catppuccin/nvim", version = vim.version.range("^1.0") },
+-- })
+--
+-- ── A plugin plus its dependencies in one add() call ────────────────────
+--
+-- vim.pack.add({
+--   { src = "https://github.com/nvim-telescope/telescope.nvim" },
+--   { src = "https://github.com/nvim-lua/plenary.nvim" },
+-- })
+-- require("telescope").setup({})
+-- vim.keymap.set("n", "<leader>ff", "<cmd>Telescope find_files<cr>", { desc = "Find Files" })
+--
+-- Useful commands:
+--   :lua vim.pack.update()   update all plugins   (also <leader>pu)
+--   :lua vim.print(vim.pack.get())   list installed plugins   (also <leader>pl)
+--   :lua vim.pack.del({ "name" })    remove a plugin

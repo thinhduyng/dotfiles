@@ -1,0 +1,20 @@
+-- Formatters (and a couple of code actions) exposed as an LSP source.
+vim.pack.add({
+  { src = "https://github.com/nvimtools/none-ls.nvim" },
+  { src = "https://github.com/nvim-lua/plenary.nvim" },
+})
+
+local null_ls = require("null-ls")
+
+null_ls.setup({
+  sources = {
+    null_ls.builtins.formatting.stylua,
+    null_ls.builtins.formatting.prettier,
+    null_ls.builtins.formatting.black,
+    null_ls.builtins.formatting.isort,
+    null_ls.builtins.formatting.gofumpt,
+    null_ls.builtins.code_actions.impl,
+  },
+})
+
+vim.keymap.set("n", "<leader>gf", vim.lsp.buf.format, { desc = "Format Buffer" })

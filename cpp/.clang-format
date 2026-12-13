@@ -1,0 +1,6 @@
+---
+# Google C++ Style formatting (2-space indent) with a 100-column limit
+# to match Neovim's virt-column guide.
+BasedOnStyle: Google
+ColumnLimit: 100
+...

@@ -1,0 +1,42 @@
+configuration {
+    font: "Noto Sans 13"; /* Cỡ chữ vừa vặn cho thanh bar */
+    show-icons: false;    /* Tắt icon đi nhìn cho đúng chất dmenu tối giản */
+}
+
+/* Biến Rofi thành thanh ngang màu đen trên đỉnh màn hình */
+window {
+    anchor:     north;
+    location:   north;
+    width:      100%;
+    padding:    4px;
+    children:   [ horibox ];
+}
+
+horibox {
+    orientation: horizontal;
+    children:   [ prompt, entry, listview ];
+}
+
+listview {
+    layout:     horizontal;
+    spacing:    15px;
+    lines:      100;
+}
+
+entry {
+    expand:     false;
+    width:      15em;
+}
+
+/* --- BẢNG MÀU ĐEN HUYỀN BÍ (BLACK THEME) --- */
+* {
+    background-color: #000000; /* Đen tuyền */
+    text-color:       #ffffff; /* Chữ trắng */
+    font:             "Noto Sans 13";
+}
+
+#element selected {
+    background-color: #333333; /* Màu nền khi bác dùng phím mũi tên/hjkl chọn app */
+    text-color:       #00ff00; /* Chữ màu xanh lá neon điểm nhấn cho giống hacker */
+}
+@theme "/usr/share/rofi/themes/blue.rasi"

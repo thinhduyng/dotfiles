@@ -1,0 +1,11 @@
+# Logs
+*.log
+
+# Editor swap and backup files
+*.swp
+*.swo
+*~
+
+# OS generated files
+.DS_Store
+Thumbs.db

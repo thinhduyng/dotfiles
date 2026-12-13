@@ -1,0 +1,129 @@
+# i3statuf configuration file.
+# see "man i3status" for documentation.
+
+# It is important that this file is edited as UTF-8.
+# The following line should contain a sharp s:
+# ß
+# If the above line is not correctly displayed, fix your editor first!
+
+general {
+        colors = true
+        interval = 15
+        color_good     = "#a6da95"  # catppuccin macchiato green
+        color_degraded = "#eed49f"  # catppuccin macchiato yellow
+        color_bad      = "#ed8796"  # catppuccin macchiato red
+}
+
+# order += "external_script powermode"
+# order += "external_script memory"
+# order += "backlight"
+order += "window"
+order += "sysdata"
+order += "memory"
+order += "battery all"
+order += "wireless _first_"
+order += "ethernet _first_"
+order += "volume master"
+order += "tztime local"
+
+
+wireless _first_ {
+        # format_up = "W: %essid -%quality"
+        format_up = "WLA: %essid"
+        format_down = "WLA: down"
+}
+
+ethernet _first_ {
+        format_up = "LAN: %ip"
+        format_down = ""
+}
+
+battery all {
+        format = "BAT: %status %percentage %remaining"
+        format_down = "No BAT"
+        status_chr = "CHR"
+        status_bat = ""
+        status_unk = "UNK"
+        status_full = "FULL"
+        path = "/sys/class/power_supply/BAT%d/uevent"
+        low_threshold = 20
+        threshold_type = percentage
+}
+
+sysdata {
+    format = "CPU: {cpu_usage}%"
+}
+
+# external_script memory {
+#         script_path = "~/.config/i3status/memory.sh"
+#         format = "{output}"
+#         cache_timeout = 5
+# }
+
+
+memory {
+        format = "RAM: %used"
+        threshold_degraded = "10%"
+        format_degraded = "RAM LOW: %free"
+}
+
+# volume_status {
+#         format = "V: {percentage}%"
+#         format_muted = "V: muted"
+#         command = "amixer"
+#         blocks = "volume"
+#         refresh_on_click = false
+#         thresholds = [
+#                 (0,  "#a6da95"),   # catppuccin macchiato green  — safe
+#                 (60, "#eed49f"),   # catppuccin macchiato yellow — getting loud
+#                 (80, "#ed8796"),   # catppuccin macchiato red    — loud
+#         ]
+# }
+
+# volume_status {
+#         format = "V: {percentage}%"
+#         format_muted = "V: muted"
+#         command = "pactl"
+#         device = "pulse"
+#         blocks = "volume"
+#         refresh_on_click = false
+#         thresholds = [
+#                 (0,  "#a6da95"),   
+#                 (60, "#eed49f"),   
+#                 (80, "#ed8796"),   
+#         ]
+# }
+
+
+volume master {
+        format = "VOL: %volume"
+        format_muted = "VOL: muted"
+        device = "default"
+        mixer = "Master"
+        mixer_idx = 0
+}
+
+
+# backlight {
+#         format = "B: {level}%"
+#         command = "brightnessctl"
+#         device = "amdgpu_bl0"
+#         cache_timeout = 2
+# }
+
+# external_script powermode {
+#         script_path = "~/.config/i3status/powermode.sh"
+#         format = "{output}"
+#         cache_timeout = 10
+# }
+
+
+tztime local {
+        format = "%Y-%m-%d %H:%M"
+}
+
+window {
+        format = "{title}"
+        max_width = 75
+        ellipsis = "…"
+}

@@ -1,0 +1,18 @@
+export XCURSOR_THEME=Adwaita
+export XCURSOR_SIZE=40
+export XCURSOR_THEME_CORE=1
+export XCURSOR_RESIZED=1
+
+systemctl --user import-environment \
+  XCURSOR_THEME \
+  XCURSOR_SIZE \
+  XCURSOR_THEME_CORE \
+  XCURSOR_RESIZED \
+  DISPLAY
+
+export GTK_IM_MODULE=fcitx
+export QT_IM_MODULE=fcitx
+export XMODIFIERS=@im=fcitx
+export QT_QPA_PLATFORM=xcb
+
+fcitx5 -d
