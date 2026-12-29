@@ -1,111 +1,84 @@
-# Dotfiles
+# Dotfiles (Niri + DMS & Dev Stack)
 
-## Prerequisites
+Managed with **GNU Stow** using `--no-folding` so Stow symlinks individual
+tracked files without turning shared config directories (e.g., `~/.config/Code/User`,
+`~/.config/git`, `~/.config/niri`) into symlinks.
 
-Main tools (Debian):
+Base compositor/shell configs are managed by **Niri + DMS** (`dms setup` and
+`dux-greeter`); this repo tracks only custom overrides and dev/terminal tooling.
 
-```sh
-sudo apt update
-sudo apt install stow
-
-# i3 desktop, wallpaper, notifications, and shortcuts
-sudo apt install i3-wm i3status py3status kitty suckless-tools picom feh dunst \
-  playerctl brightnessctl maim xclip libnotify-bin
-
-# Neovim search and plugin tools
-sudo apt install git fzf ripgrep build-essential curl unzip
-```
-
-Neovim requires **0.12+**, a Nerd Font,
-and the `tree-sitter` CLI. Install language runtimes and formatters as needed.
-
-Back up and move conflicting target files aside before applying either package.
-
-## Apply i3
+## Prerequisites (Fedora)
 
 ```sh
-cd ~/dotfiles
-stow --simulate --verbose --target="$HOME" i3 &&
-  stow --verbose --target="$HOME" i3
+sudo dnf install stow git zsh fzf fd-find ripgrep gh tmux \
+  neovim tree-sitter-cli gcc gcc-c++ make curl unzip \
+  clang clang-tools-extra golang nodejs nodejs-npm \
+  java-25-openjdk-devel uv fcitx5 fcitx5-unikey fcitx5-configtool
 ```
 
-Log out and select i3 at login; in an existing i3 session, press
-`Mod+Shift+r` to restart. Adjust the HP display profile, DPI, and hardware
-settings for other machines.
+- **Niri + DMS**: Run `dms setup` (or `dms setup headless --compositor niri --force --stock-binds`)
+  to deploy base DMS configs, and `sudo dnf install dux-greeter && sudo dms-greeter enable && dms-greeter sync`
+  (plus `sudo systemctl disable sddm && sudo systemctl enable greetd`) for the login screen.
+- **Neovim**: requires **0.12+** (uses built-in `vim.pack`), a **Nerd Font**
+  (`IosevkaTerm Nerd Font Mono`), and `tree-sitter` CLI.
+- **Shell stack**: Oh My Zsh (`~/.oh-my-zsh`) + `zsh-autosuggestions` +
+  `zsh-syntax-highlighting`, `starship`, `mise`.
+- **Tmux**: TPM (`~/.tmux/plugins/tpm`).
 
-## Apply Neovim
+Back up and move conflicting target files aside before stowing any package.
+
+## Apply Packages
+
+Always dry-run with `--simulate` first and use `--no-folding`:
 
 ```sh
 cd ~/dotfiles
-stow --simulate --verbose --target="$HOME" nvim &&
-  stow --verbose --target="$HOME" nvim &&
-  nvim
+stow --simulate --verbose --no-folding --target="$HOME" <pkg> &&
+  stow --verbose --no-folding --target="$HOME" <pkg>
 ```
 
-Accept plugin installation prompts on first launch; use `:Mason` for language
-servers/debuggers (e.g., `:MasonInstall codelldb` for C/C++) and `:checkhealth`
-to inspect missing dependencies.
+### `niri` (Custom Niri + DMS overrides)
 
-## Apply C/C++ (clang-format + clangd)
+Applies only custom additions on top of default `dms setup`:
+- `~/.config/niri/custom.kdl`: sets `SHELL "/usr/bin/zsh"` (for `greetd`), enables
+  transparency + Niri `background-effect` blur for `foot`/`footclient`, and includes
+  `dms/windowrules.kdl`. Add `include optional=true "custom.kdl"` at the end of
+  `~/.config/niri/config.kdl`.
+- `~/.config/autostart/{nm-applet,blueman}.desktop`: hides duplicate tray applets
+  under Niri (`NotShowIn=niri;`) since DMS provides network & Bluetooth controls.
+
+### `foot`
+
+Applies `~/.config/foot/foot.ini` (`IosevkaTerm Nerd Font Mono`, DMS `dank-colors.ini`
+include, `alpha=0.80` + `alpha-mode=matching` + `blur=yes`, scrollback, cursor).
+
+### `shell` (Zsh, Starship, Profile)
+
+Applies `~/.zshrc`, `~/.zshenv`, `~/.profile`, `~/.config/starship.toml`, and
+`~/.config/environment.d/10-shell.conf` (`SHELL=/usr/bin/zsh`). Supports untracked
+`~/.zshrc.local` for host-specific overrides.
+
+### `tmux`
+
+Applies `~/.config/tmux/tmux.conf` (`tmux-256color` + `foot*` RGB `terminal-features`,
+bottom status bar, `Alt+hjkl` vim-tmux-navigator, clipboard passthrough, TPM).
+
+### `git`
+
+Applies `~/.gitconfig` (with `~/.gitconfig.local` include), `~/.config/git/ignore`,
+and `~/.git-hooks/commit-msg`.
+
+### `nvim`
+
+Applies `~/.config/nvim/`. Accept plugin prompts on first launch; use `:Mason`
+for LSPs/debuggers (e.g., `:MasonInstall codelldb`) and `:checkhealth` to inspect
+dependencies.
+
+### `cpp` (clang-format + clangd)
 
 Applies `~/.clang-format` (Google style, 100-column limit) and
-`~/.config/clangd/config.yaml` (C++ Core Guidelines, modernize, bugprone, and
-performance checks):
+`~/.config/clangd/config.yaml`.
 
-```sh
-cd ~/dotfiles
-stow --simulate --verbose --target="$HOME" cpp &&
-  stow --verbose --target="$HOME" cpp
-```
+### `vscode`
 
-## Apply Shell (Zsh, Bash, Starship)
-
-Applies `~/.zshrc`, `~/.zshenv`, `~/.bashrc`, `~/.profile`, and
-`~/.config/starship.toml`:
-
-```sh
-cd ~/dotfiles
-stow --simulate --verbose --target="$HOME" shell &&
-  stow --verbose --target="$HOME" shell
-```
-
-## Apply Kitty
-
-Applies `~/.config/kitty/` (`kitty.conf` and Catppuccin theme files):
-
-```sh
-cd ~/dotfiles
-stow --simulate --verbose --target="$HOME" kitty &&
-  stow --verbose --target="$HOME" kitty
-```
-
-## Apply Tmux
-
-Applies `~/.tmux.conf` and `~/.config/tmux/tmux.conf`:
-
-```sh
-cd ~/dotfiles
-stow --simulate --verbose --target="$HOME" tmux &&
-  stow --verbose --target="$HOME" tmux
-```
-
-## Apply Git
-
-Applies `~/.gitconfig`, `~/.config/git/` (`ignore`, `attributes`), and
-`~/.git-hooks/commit-msg`:
-
-```sh
-cd ~/dotfiles
-stow --simulate --verbose --target="$HOME" git &&
-  stow --verbose --target="$HOME" git
-```
-
-## Apply VS Code
-
-Applies `~/.config/Code/User/settings.json`:
-
-```sh
-cd ~/dotfiles
-stow --simulate --verbose --target="$HOME" vscode &&
-  stow --verbose --target="$HOME" vscode
-```
+Applies `~/.config/Code/User/settings.json`.

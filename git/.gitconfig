@@ -1,5 +1,5 @@
 [user]
-	name = holocodedao
+	name = thinhduyng
 	email = duythinhnguyen1703@gmail.com
 [init]
 	defaultBranch = main
@@ -9,11 +9,7 @@
 [credential "https://gist.github.com"]
 	helper = 
 	helper = !/usr/bin/gh auth git-credential
-[filter "nbstripout"]
-	clean = \"/home/ndthinh/.local/share/uv/tools/nbstripout/bin/python\" -m nbstripout
-	smudge = cat
-	required = true
-[diff "ipynb"]
-	textconv = \"/home/ndthinh/.local/share/uv/tools/nbstripout/bin/python\" -m nbstripout -t
 [core]
-	hooksPath = /home/ndthinh/.git-hooks
+	hooksPath = ~/.git-hooks
+[include]
+	path = ~/.gitconfig.local

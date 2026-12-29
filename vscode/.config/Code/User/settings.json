@@ -1,7 +1,6 @@
 {
     "workbench.startupEditor": "none",
     "workbench.colorTheme": "Catppuccin Frappé",
-    "salesforcedx-vscode-apex.java.home": "/usr/lib/jvm/java-21-openjdk-amd64",
     "xml.server.vmargs": "-Xmx1024M",
 
     "editor.rulers": [
@@ -12,7 +11,6 @@
     "chatgpt.composerEnterBehavior": "cmdIfMultiline",
     "chatgpt.followUpQueueMode": "queue",
     "chatgpt.reviewDelivery": "detached",
-    "todo-tree.ripgrep.ripgrep": "/usr/bin/rg",
     "workbench.activityBar.location": "top",
     "github.copilot.enable": {
         "python": true

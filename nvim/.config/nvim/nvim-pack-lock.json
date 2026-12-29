@@ -68,15 +68,6 @@
       "rev": "4c513d5dac550af77034cced421967b393261509",
       "src": "https://github.com/ray-x/guihua.lua"
     },
-    "jupynvim": {
-      "rev": "56192ef138711ec6674a1154e94a165c2a65a173",
-      "src": "https://github.com/sheng-tse/jupynvim",
-      "version": ">=0.0.0"
-    },
-    "kulala.nvim": {
-      "rev": "4809552cfeba51dd4630dfd4a31513e9b19dcfd3",
-      "src": "https://github.com/mistweaverco/kulala.nvim"
-    },
     "lualine.nvim": {
       "rev": "221ce6b2d999187044529f49da6554a92f740a96",
       "src": "https://github.com/nvim-lualine/lualine.nvim"
@@ -156,7 +147,7 @@
       "src": "https://github.com/rcarriga/nvim-notify"
     },
     "nvim-treesitter": {
-      "rev": "cf12346a3414fa1b06af75c79faebe7f76df080a",
+      "rev": "33948e31a38c921755a24f0b9edfdce29d257482",
       "src": "https://github.com/nvim-treesitter/nvim-treesitter",
       "version": "'main'"
     },

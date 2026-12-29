@@ -1,0 +1,19 @@
+// Custom Niri overrides on top of default `dms setup` config.
+// Included from ~/.config/niri/config.kdl via:
+//   include optional=true "custom.kdl"
+
+environment {
+    SHELL "/usr/bin/zsh"
+}
+
+window-rule {
+    match app-id="foot"
+    match app-id="footclient"
+    draw-border-with-background false
+    background-effect {
+        blur true
+        xray false
+    }
+}
+
+include optional=true "dms/windowrules.kdl"

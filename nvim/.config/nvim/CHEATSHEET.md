@@ -42,9 +42,8 @@ New to Vim? Skim **Vim Essentials** first, then the rest is this config's own bi
 | `n` / `N` | Next / prev search result (centered) |
 | `Ctrl-Up/Down/Left/Right` | Resize the current split |
 
-### Movement animation (Kitty + mini.animate)
+### Smooth scrolling (mini.animate)
 
-- Kitty renders a native GPU cursor trail throughout the terminal.
 - Scrolling is animated over 100 ms by mini.animate.
 
 | Key | Action |
@@ -175,65 +174,6 @@ New to Vim? Skim **Vim Essentials** first, then the rest is this config's own bi
 | `<leader>ch` | Switch between header and source file (`clangd`) |
 
 > Install `codelldb` via `:MasonInstall codelldb` for C/C++ debugging (`<leader>dt` / `<leader>dc`).
-
-## HTTP files only (`.http` / `.rest`, kulala)
-
-| Key | Action |
-|---|---|
-| `<leader>Kt` | Send request under cursor |
-| `<leader>Ka` | Send all requests in file |
-| `<leader>Ko` | Open scratchpad |
-
----
-
-## `<leader>n` — Jupyter notebooks (jupynvim, `.ipynb` only)
-
-Open an existing notebook with `nvim notebook.ipynb` or `:edit notebook.ipynb`.
-Create one with `:JupynvimOpen new-notebook.ipynb`. The kernel starts automatically
-from the notebook metadata; use `<leader>nK` to choose another installed kernel.
-
-Notebooks open in **cell command mode**: `j` / `k` select cells, `a` / `b` add a
-cell above / below, `dd` deletes a cell, and `yy` / `p` copy / paste cells.
-Press `Enter` or `i` to edit a cell with normal Vim editing; `Esc` returns to cell
-command mode. In command mode, `u` undoes cell operations; while editing it undoes
-text edits. `:w` saves code and outputs back into the `.ipynb` file.
-
-| Key | Action |
-|---|---|
-| `Shift-Enter` / `<leader>nr` | Run cell and advance (adds a cell at the end) |
-| `Ctrl-Enter` | Run cell and stay; also works in Insert mode |
-| `<leader>nR` | Run all code cells |
-| `<leader>nA` / `<leader>nB` | Run cells above / below |
-| `<leader>na` / `<leader>nb` | Add cell above / below |
-| `<leader>nd` | Delete cell |
-| `<leader>nk` / `<leader>nj` | Move cell up / down |
-| `<leader>nm` / `<leader>ny` | Convert cell to markdown / code |
-| `]c` / `[c` | Next / previous cell |
-| `<leader>nc` / `<leader>nC` | Clear current / all outputs |
-| `<leader>no` | Expand / collapse truncated output |
-| `<leader>nK` | Pick kernel |
-| `<leader>ns` / `<leader>nS` | Start / stop kernel |
-| `<leader>ni` / `<leader>nx` | Interrupt / restart kernel |
-| `<leader>nI` | Save current cell's image |
-| `<leader>nL` | Refresh notebook display |
-
-`Shift-Enter` also works in Insert mode. If your terminal cannot distinguish
-modified Enter keys, use `<leader>nr` or `:JupynvimRunCell`.
-
-**Python environments:** the installed `Python 3 (jupynvim)` kernel is available
-globally. For project dependencies, run `uv venv .venv` then
-`uv pip install --python .venv/bin/python ipykernel` (plus your packages) from the
-project directory. jupynvim automatically discovers a parent project's `.venv`
-when it contains `ipykernel`; no separate kernelspec registration is needed.
-
-**Images:** use Kitty or Ghostty 1.3+ for inline plots. Your tmux config already
-has `set -g allow-passthrough on`. On terminals without Kitty graphics, install
-`chafa` and use `:JupynvimImageMode chafa` for a static ASCII fallback.
-
-**Troubleshooting:** `:checkhealth jupynvim` checks the backend;
-`:JupynvimInstall` reinstalls its matching binary. `:JupynvimRestart` restarts the
-kernel, and `:JupynvimReset` resets notebook sessions. Plugin updates run the
-backend installer automatically. [Upstream documentation](https://github.com/sheng-tse/jupynvim).
 
 ---
 
