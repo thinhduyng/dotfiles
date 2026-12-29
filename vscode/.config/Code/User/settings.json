@@ -1,0 +1,24 @@
+{
+    "workbench.startupEditor": "none",
+    "workbench.colorTheme": "Catppuccin Frappé",
+    "salesforcedx-vscode-apex.java.home": "/usr/lib/jvm/java-21-openjdk-amd64",
+    "xml.server.vmargs": "-Xmx1024M",
+
+    "editor.rulers": [
+        { "column": 88, "color": "#ff69b444" },
+        { "column": 120, "color": "#ff1493aa" }
+    ],
+    "editor.minimap.enabled": false,
+    "chatgpt.composerEnterBehavior": "cmdIfMultiline",
+    "chatgpt.followUpQueueMode": "queue",
+    "chatgpt.reviewDelivery": "detached",
+    "todo-tree.ripgrep.ripgrep": "/usr/bin/rg",
+    "workbench.activityBar.location": "top",
+    "github.copilot.enable": {
+        "python": true
+    },
+    "claudeCode.preferredLocation": "panel",
+    "claudeCode.hideOnboarding": true,
+    "chat.viewSessions.orientation": "stacked",
+    "git.confirmSync": false
+}

@@ -1,0 +1,14 @@
+#!/bin/sh
+MSG_FILE="$1"
+
+# Pattern matching AI co-authors, bot emails, and existing AI trailers across all tools
+AI_PATTERN='^(Co-authored-by:.*(claude|anthropic|antigravity|gemini|google|codex|openai|chatgpt|cursor|copilot|windsurf|codeium|aider|cline|roo|devin|tabnine|amazon\s*q|ai\s*assistant|\[bot\]|noreply@(anthropic|openai|google|cursor))|(Assisted|Generated)-by:|Claude-Session:)'
+
+if grep -qiE "$AI_PATTERN" "$MSG_FILE"; then
+  # Strip all vendor-specific AI lines
+  grep -viE "$AI_PATTERN" "$MSG_FILE" > "$MSG_FILE.tmp"
+  mv "$MSG_FILE.tmp" "$MSG_FILE"
+  
+  # Cleanly append the standard trailer via Git's built-in trailer parser
+  git interpret-trailers --in-place --trailer "Assisted-by: AI" "$MSG_FILE"
+fi

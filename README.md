@@ -57,3 +57,55 @@ cd ~/dotfiles
 stow --simulate --verbose --target="$HOME" cpp &&
   stow --verbose --target="$HOME" cpp
 ```
+
+## Apply Shell (Zsh, Bash, Starship)
+
+Applies `~/.zshrc`, `~/.zshenv`, `~/.bashrc`, `~/.profile`, and
+`~/.config/starship.toml`:
+
+```sh
+cd ~/dotfiles
+stow --simulate --verbose --target="$HOME" shell &&
+  stow --verbose --target="$HOME" shell
+```
+
+## Apply Kitty
+
+Applies `~/.config/kitty/` (`kitty.conf` and Catppuccin theme files):
+
+```sh
+cd ~/dotfiles
+stow --simulate --verbose --target="$HOME" kitty &&
+  stow --verbose --target="$HOME" kitty
+```
+
+## Apply Tmux
+
+Applies `~/.tmux.conf` and `~/.config/tmux/tmux.conf`:
+
+```sh
+cd ~/dotfiles
+stow --simulate --verbose --target="$HOME" tmux &&
+  stow --verbose --target="$HOME" tmux
+```
+
+## Apply Git
+
+Applies `~/.gitconfig`, `~/.config/git/` (`ignore`, `attributes`), and
+`~/.git-hooks/commit-msg`:
+
+```sh
+cd ~/dotfiles
+stow --simulate --verbose --target="$HOME" git &&
+  stow --verbose --target="$HOME" git
+```
+
+## Apply VS Code
+
+Applies `~/.config/Code/User/settings.json`:
+
+```sh
+cd ~/dotfiles
+stow --simulate --verbose --target="$HOME" vscode &&
+  stow --verbose --target="$HOME" vscode
+```
