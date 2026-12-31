@@ -40,10 +40,13 @@ stow --simulate --verbose --no-folding --target="$HOME" <pkg> &&
 ### `niri` (Custom Niri + DMS overrides)
 
 Applies only custom additions on top of default `dms setup`:
-- `~/.config/niri/custom.kdl`: sets `SHELL "/usr/bin/zsh"` (for `greetd`), enables
-  transparency + Niri `background-effect` blur for `foot`/`footclient`, and includes
-  `dms/windowrules.kdl`. Add `include optional=true "custom.kdl"` at the end of
-  `~/.config/niri/config.kdl`.
+- `~/.config/niri/custom.kdl`: sets `SHELL "/usr/bin/zsh"` (for `greetd`) and
+  `XMODIFIERS "@im=fcitx"`, autostarts `fcitx5 -d`, enables transparency + Niri
+  `background-effect` blur for `foot`/`footclient`, maps `Mod+VolumeUp/Down` to
+  DMS brightness control, and includes `dms/windowrules.kdl`. Add
+  `include optional=true "custom.kdl"` at the end of `~/.config/niri/config.kdl`.
+- `~/.config/environment.d/20-fcitx5.conf`: sets `XMODIFIERS=@im=fcitx` for
+  systemd user services (e.g., DMS-launched XWayland apps).
 - `~/.config/autostart/{nm-applet,blueman}.desktop`: hides duplicate tray applets
   under Niri (`NotShowIn=niri;`) since DMS provides network & Bluetooth controls.
 

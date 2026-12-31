@@ -4,7 +4,10 @@
 
 environment {
     SHELL "/usr/bin/zsh"
+    XMODIFIERS "@im=fcitx"
 }
+
+spawn-at-startup "fcitx5" "-d"
 
 window-rule {
     match app-id="foot"
@@ -13,6 +16,15 @@ window-rule {
     background-effect {
         blur true
         xray false
+    }
+}
+
+binds {
+    Mod+XF86AudioRaiseVolume allow-when-locked=true hotkey-overlay-title="Brightness Up" {
+        spawn "dms" "ipc" "call" "brightness" "increment" "5" "";
+    }
+    Mod+XF86AudioLowerVolume allow-when-locked=true hotkey-overlay-title="Brightness Down" {
+        spawn "dms" "ipc" "call" "brightness" "decrement" "5" "";
     }
 }
 
