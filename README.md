@@ -55,10 +55,11 @@ Applies only custom additions on top of default `dms setup`:
 Applies `~/.config/foot/foot.ini` (`IosevkaTerm Nerd Font Mono`, DMS `dank-colors.ini`
 include, `alpha=0.80` + `alpha-mode=matching` + `blur=yes`, scrollback, cursor).
 
-### `shell` (Zsh, Starship, Mise, Profile)
+### `shell` (Zsh, Starship, Mise, uv, Profile)
 
 Applies `~/.zshrc`, `~/.zshenv`, `~/.zprofile` (`mise` shims for login shells),
-`~/.profile`, `~/.config/starship.toml`, `~/.config/mise/config.toml`, and
+`~/.profile`, `~/.config/starship.toml`, `~/.config/mise/config.toml`,
+`~/.config/uv/uv.toml` (`python-preference = "only-managed"`), and
 `~/.config/environment.d/10-shell.conf` (`SHELL=/usr/bin/zsh`, XDG Go paths, and
 `mise` shims + `~/.local/bin` on `PATH` for systemd/GUI apps). Supports untracked
 `~/.zshrc.local` and `~/.config/mise/config.local.toml` for host-specific overrides.
