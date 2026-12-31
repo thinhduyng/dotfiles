@@ -1,0 +1,21 @@
+{
+  "theme": "auto",
+  "model": "opus",
+  "attribution": {
+    "commit": "Assisted-by: AI",
+    "pr": ""
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.local/bin/ai-commit-guard"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,1 @@
+../.config/ai/commit-rules.md

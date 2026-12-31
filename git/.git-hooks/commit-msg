@@ -1,14 +1,67 @@
 #!/bin/sh
+set -eu
+
 MSG_FILE="$1"
 
-# Pattern matching AI co-authors, bot emails, and existing AI trailers across all tools
-AI_PATTERN='^(Co-authored-by:.*(claude|anthropic|antigravity|gemini|google|codex|openai|chatgpt|cursor|copilot|windsurf|codeium|aider|cline|roo|devin|tabnine|amazon\s*q|ai\s*assistant|\[bot\]|noreply@(anthropic|openai|google|cursor))|(Assisted|Generated)-by:|Claude-Session:)'
+# Pattern matching AI co-authors, bot emails, and AI attribution lines across tools
+AI_PATTERN='^(Co-authored-by:.*(claude|anthropic|antigravity|gemini|google|codex|openai|chatgpt|cursor|copilot|windsurf|codeium|aider|cline|roo|devin|tabnine|amazon[[:space:]]*q|ai[[:space:]]*assistant|\[bot\]|noreply@(anthropic|openai|google|cursor))|(Assisted|Generated|Made)-by:|Made-with:|Claude-Session:|(🤖[[:space:]]*)?Generated with[[:space:]])'
+
+IS_AI=0
+HAS_AI_LINES=0
 
 if grep -qiE "$AI_PATTERN" "$MSG_FILE"; then
-  # Strip all vendor-specific AI lines
-  grep -viE "$AI_PATTERN" "$MSG_FILE" > "$MSG_FILE.tmp"
-  mv "$MSG_FILE.tmp" "$MSG_FILE"
-  
+  IS_AI=1
+  HAS_AI_LINES=1
+fi
+
+# Also detect AI commits via known agent environment variables even without trailers
+if [ "$IS_AI" -eq 0 ]; then
+  if [ -n "${ANTIGRAVITY_AGENT:-}" ] \
+    || [ -n "${CLAUDECODE:-}" ] \
+    || [ -n "${CLAUDE_CODE_ENTRYPOINT:-}" ] \
+    || [ -n "${GEMINI_CLI:-}" ] \
+    || [ -n "${CODEX_SANDBOX:-}" ] \
+    || [ -n "${CODEX_THREAD_ID:-}" ] \
+    || [ -n "${CURSOR_AGENT:-}" ] \
+    || [ -n "${OPENCODE:-}" ] \
+    || [ -n "${AIDER_MODEL:-}" ] \
+    || [ -n "${WINDSURF_AGENT:-}" ] \
+    || [ -n "${CLINE_TASK_ID:-}" ] \
+    || [ -n "${ROO_CODE:-}" ]; then
+    IS_AI=1
+  fi
+fi
+
+if [ "$IS_AI" -eq 1 ]; then
+  if [ "$HAS_AI_LINES" -eq 1 ]; then
+    # Strip all vendor-specific AI lines before normalizing
+    grep -viE "$AI_PATTERN" "$MSG_FILE" > "$MSG_FILE.tmp" || true
+    mv "$MSG_FILE.tmp" "$MSG_FILE"
+  fi
+
   # Cleanly append the standard trailer via Git's built-in trailer parser
-  git interpret-trailers --in-place --trailer "Assisted-by: AI" "$MSG_FILE"
+  git interpret-trailers --in-place --if-exists=doNothing --trailer "Assisted-by: AI" "$MSG_FILE"
+
+  # Hard-enforce concise single-line subject + trailers only on AI commits
+  GUARD=""
+  if [ -x "${HOME}/.local/bin/ai-commit-guard" ]; then
+    GUARD="${HOME}/.local/bin/ai-commit-guard"
+  elif command -v ai-commit-guard >/dev/null 2>&1; then
+    GUARD="$(command -v ai-commit-guard)"
+  fi
+
+  if [ -n "$GUARD" ]; then
+    "$GUARD" --check-file "$MSG_FILE"
+  fi
+fi
+
+# Chain to any repo-local .git/hooks/commit-msg so repo conventions still run
+GIT_COMMON_DIR="$(git rev-parse --git-common-dir 2>/dev/null || true)"
+LOCAL_HOOK="${GIT_COMMON_DIR:+$GIT_COMMON_DIR/hooks/commit-msg}"
+if [ -n "$LOCAL_HOOK" ] && [ -x "$LOCAL_HOOK" ]; then
+  SELF_REAL="$(realpath "$0" 2>/dev/null || printf '%s' "$0")"
+  LOCAL_REAL="$(realpath "$LOCAL_HOOK" 2>/dev/null || printf '%s' "$LOCAL_HOOK")"
+  if [ "$SELF_REAL" != "$LOCAL_REAL" ]; then
+    exec "$LOCAL_HOOK" "$@"
+  fi
 fi

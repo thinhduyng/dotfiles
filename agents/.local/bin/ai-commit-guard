@@ -1,0 +1,432 @@
+#!/usr/bin/env python3
+"""Hard guard for AI-authored Git commits.
+
+Supports three entry points:
+1. Antigravity PreToolUse hook (reads camelCase JSON on stdin, emits {"decision": ...})
+2. Claude Code PreToolUse hook (reads snake_case JSON on stdin, emits hookSpecificOutput)
+3. Git commit-msg validator (--check-file <path>)
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shlex
+import sys
+from pathlib import Path
+
+MAX_SUBJECT_LEN = 72
+TRAILER_LINE = "Assisted-by: AI"
+
+VENDOR_AI_RE = re.compile(
+    r"^(?:"
+    r"Co-authored-by:.*(?:claude|anthropic|antigravity|gemini|google|codex|openai|"
+    r"chatgpt|cursor|copilot|windsurf|codeium|aider|cline|roo|devin|tabnine|"
+    r"amazon\s*q|ai\s*assistant|\[bot\]|noreply@(?:anthropic|openai|google|cursor))"
+    r"|(?:Generated|Made)-by:"
+    r"|Made-with:"
+    r"|Claude-Session:"
+    r"|(?:🤖\s*)?Generated with\b.*"
+    r")",
+    re.IGNORECASE,
+)
+
+# Standard Git trailer (RFC-822 token), Conventional Commits "BREAKING CHANGE:",
+# or GitHub issue reference footer ("Closes #123" / "Fixes #123").
+TRAILER_RE = re.compile(
+    r"^(?:(?:BREAKING CHANGE|[A-Za-z0-9-]+):[ \t]+.+|(?:Fixes|Closes|Resolves|Refs)[ \t]+#\d+)$",
+    re.IGNORECASE,
+)
+EXEMPT_SUBJECT_RE = re.compile(r"^(?:Merge\b|Revert\b|fixup!|squash!|amend!)")
+
+# Global git flags that take a separate value argument
+GIT_FLAGS_WITH_ARG = {
+    "-C",
+    "-c",
+    "--git-dir",
+    "--work-tree",
+    "--namespace",
+    "--config-env",
+    "--super-prefix",
+}
+
+# git commit flags that take a separate value argument (other than -m/-F handled explicitly)
+COMMIT_FLAGS_WITH_ARG = {
+    "-c",
+    "-C",
+    "--reedit-message",
+    "--reuse-message",
+    "--fixup",
+    "--squash",
+    "-t",
+    "--template",
+    "--cleanup",
+    "-u",
+    "--untracked-files",
+    "--author",
+    "--date",
+    "-o",
+    "--only",
+    "-i",
+    "--include",
+    "--pathspec-from-file",
+    "--trailer",
+}
+
+
+def strip_git_comments(text: str) -> str:
+    """Remove git comment lines and scissor section from a commit message."""
+    lines = []
+    for line in text.splitlines():
+        if line.startswith("# ------------------------ >8 ------------------------"):
+            break
+        if line.startswith("#"):
+            continue
+        lines.append(line)
+    return "\n".join(lines).strip()
+
+
+def validate_message(
+    raw_msg: str,
+    *,
+    require_trailer: bool = True,
+    allow_long: bool = False,
+) -> list[str]:
+    """Return a list of rule violation strings (empty means valid)."""
+    msg = strip_git_comments(raw_msg)
+    if not msg:
+        return ["Commit message is empty."]
+
+    errors: list[str] = []
+    lines = msg.splitlines()
+    subject = lines[0].strip()
+
+    if not allow_long and not EXEMPT_SUBJECT_RE.match(subject):
+        if len(subject) > MAX_SUBJECT_LEN:
+            errors.append(
+                f"Subject line is {len(subject)} chars (max {MAX_SUBJECT_LEN}): "
+                "make it shorter yet descriptive so it reads cleanly without expanding."
+            )
+
+    rest = lines[1:]
+    if rest and rest[0].strip() != "":
+        errors.append(
+            "Leave a blank line between the subject line and the trailer block."
+        )
+    non_empty_rest = [line.strip() for line in rest if line.strip()]
+
+    has_vendor_ai = False
+    has_assisted_by_ai = False
+    non_trailer_body_lines: list[str] = []
+
+    for line in non_empty_rest:
+        if VENDOR_AI_RE.match(line):
+            has_vendor_ai = True
+        if line == TRAILER_LINE:
+            has_assisted_by_ai = True
+        elif not TRAILER_RE.match(line):
+            non_trailer_body_lines.append(line)
+
+    if has_vendor_ai:
+        errors.append(
+            "Remove vendor-specific AI attribution lines (e.g. Co-authored-by / "
+            "Generated with / Made-with) and use only 'Assisted-by: AI'."
+        )
+
+    if require_trailer and not has_assisted_by_ai:
+        errors.append(
+            "Missing required trailer 'Assisted-by: AI' (separated from the subject by a blank line)."
+        )
+
+    if not allow_long and non_trailer_body_lines:
+        errors.append(
+            "Do not write a multi-line or bulleted commit body; keep the full message in "
+            "one concise, descriptive subject line plus trailers only (follow the repo's "
+            "commit convention). Set AI_COMMIT_ALLOW_LONG=1 only if the user explicitly "
+            "asked for a detailed body or the repo requires one."
+        )
+
+    return errors
+
+
+def unescape_ansi_c(s: str) -> str:
+    """Decode bash ANSI-C $'...' escapes."""
+    return (
+        s.replace("\\\\", "\x00")
+        .replace("\\n", "\n")
+        .replace("\\t", "\t")
+        .replace("\\r", "\r")
+        .replace("\\'", "'")
+        .replace('\\"', '"')
+        .replace("\x00", "\\")
+    )
+
+
+def expand_heredocs(command: str) -> tuple[str, dict[str, str]]:
+    """Replace $(cat <<'EOF'\n...\nEOF\n) substitutions with placeholder tokens."""
+    placeholders: dict[str, str] = {}
+    pattern = re.compile(
+        r"""(?:"\$\(\s*cat\s+<<-?\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\1[^\n]*\n(.*?)\n[ \t]*\2[ \t]*\n?\)"|\$\(\s*cat\s+<<-?\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\4[^\n]*\n(.*?)\n[ \t]*\5[ \t]*\n?\))""",
+        re.DOTALL,
+    )
+
+    def repl(match: re.Match[str]) -> str:
+        body = match.group(3) if match.group(3) is not None else match.group(6)
+        key = f"__HEREDOC_{len(placeholders)}__"
+        placeholders[key] = body
+        return key
+
+    return pattern.sub(repl, command), placeholders
+
+
+def split_shell_segments(command: str) -> list[list[str]]:
+    """Split a shell command string on control operators into argv-like segments."""
+    lex = shlex.shlex(command, posix=True, punctuation_chars=";|&()\n")
+    lex.whitespace_split = False
+    lex.commenters = "#"
+
+    segments: list[list[str]] = []
+    current: list[str] = []
+    control_ops = {"&&", "||", ";", "|", "&", "\n", "(", ")"}
+
+    try:
+        tokens = list(lex)
+    except ValueError:
+        return []
+
+    i = 0
+    while i < len(tokens):
+        tok = tokens[i]
+        if tok in control_ops:
+            if current:
+                segments.append(current)
+                current = []
+        elif tok == "$" and i + 1 < len(tokens):
+            # shlex splits $'...' into '$' followed by the single-quoted content
+            current.append(unescape_ansi_c(tokens[i + 1]))
+            i += 1
+        else:
+            current.append(tok)
+        i += 1
+
+    if current:
+        segments.append(current)
+    return segments
+
+
+def strip_env_assignments(tokens: list[str]) -> tuple[list[str], dict[str, str]]:
+    """Strip leading VAR=val env assignments from a command segment."""
+    env_vars: dict[str, str] = {}
+    idx = 0
+    while idx < len(tokens) and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", tokens[idx]):
+        k, v = tokens[idx].split("=", 1)
+        env_vars[k] = v
+        idx += 1
+    return tokens[idx:], env_vars
+
+
+def find_git_commit_invocations(command: str) -> list[tuple[list[str], dict[str, str]]]:
+    """Extract (commit_args, env_vars) for each `git ... commit ...` in command."""
+    expanded, placeholders = expand_heredocs(command)
+    invocations: list[tuple[list[str], dict[str, str]]] = []
+
+    for raw_seg in split_shell_segments(expanded):
+        seg, env_vars = strip_env_assignments(raw_seg)
+        if not seg:
+            continue
+        cmd = os.path.basename(seg[0])
+        if cmd != "git":
+            continue
+
+        # Walk past global git options to find subcommand
+        i = 1
+        subcmd = None
+        while i < len(seg):
+            arg = seg[i]
+            if arg in GIT_FLAGS_WITH_ARG:
+                i += 2
+                continue
+            if arg.startswith("-"):
+                i += 1
+                continue
+            subcmd = arg
+            i += 1
+            break
+
+        if subcmd != "commit":
+            continue
+
+        commit_args = [placeholders.get(a, a) for a in seg[i:]]
+        invocations.append((commit_args, env_vars))
+
+    return invocations
+
+
+def check_commit_invocation(
+    args: list[str], env_vars: dict[str, str], cwd: str | None
+) -> list[str]:
+    """Validate a single `git commit <args>` invocation."""
+    allow_long = env_vars.get("AI_COMMIT_ALLOW_LONG") == "1"
+    messages: list[str] = []
+    msg_file: str | None = None
+    has_no_verify = False
+    skip_msg_check = False
+    trailers_from_flag: list[str] = []
+
+    i = 0
+    while i < len(args):
+        arg = args[i]
+        if arg == "--":
+            break
+        if arg in ("-n", "--no-verify"):
+            has_no_verify = True
+        elif arg in ("--no-edit", "--continue", "--abort") or arg.startswith(
+            ("--fixup", "--squash", "-C", "--reuse-message")
+        ):
+            skip_msg_check = True
+            if arg in ("--fixup", "--squash", "-C", "--reuse-message"):
+                i += 1
+        elif arg in ("-m", "--message"):
+            if i + 1 < len(args):
+                messages.append(args[i + 1])
+                i += 1
+        elif arg.startswith("--message="):
+            messages.append(arg.split("=", 1)[1])
+        elif arg in ("-F", "--file"):
+            if i + 1 < len(args):
+                msg_file = args[i + 1]
+                i += 1
+        elif arg.startswith("--file="):
+            msg_file = arg.split("=", 1)[1]
+        elif arg == "--trailer":
+            if i + 1 < len(args):
+                trailers_from_flag.append(args[i + 1])
+                i += 1
+        elif arg.startswith("--trailer="):
+            trailers_from_flag.append(arg.split("=", 1)[1])
+        elif arg in COMMIT_FLAGS_WITH_ARG:
+            i += 1
+        elif arg.startswith("-") and not arg.startswith("--") and len(arg) > 2:
+            # Combined short flags, e.g. -am "msg", -nm "msg", -anm "msg"
+            flags = arg[1:]
+            for idx, ch in enumerate(flags):
+                if ch == "n":
+                    has_no_verify = True
+                elif ch == "m":
+                    rest = flags[idx + 1 :]
+                    if rest:
+                        messages.append(rest)
+                    elif i + 1 < len(args):
+                        messages.append(args[i + 1])
+                        i += 1
+                    break
+                elif ch == "F":
+                    rest = flags[idx + 1 :]
+                    if rest:
+                        msg_file = rest
+                    elif i + 1 < len(args):
+                        msg_file = args[i + 1]
+                        i += 1
+                    break
+        i += 1
+
+    errors: list[str] = []
+    if has_no_verify:
+        errors.append(
+            "Do not use --no-verify / -n on git commit; repo and global commit hooks must run."
+        )
+
+    if skip_msg_check:
+        return errors
+
+    raw_msg: str | None = None
+    if messages:
+        raw_msg = "\n\n".join(messages)
+    elif msg_file and msg_file != "-":
+        p = Path(msg_file)
+        if not p.is_absolute() and cwd:
+            p = Path(cwd) / p
+        if p.is_file():
+            raw_msg = p.read_text(encoding="utf-8", errors="replace")
+
+    if raw_msg is not None:
+        if trailers_from_flag:
+            raw_msg = raw_msg.rstrip() + "\n\n" + "\n".join(trailers_from_flag)
+        errors.extend(validate_message(raw_msg, require_trailer=True, allow_long=allow_long))
+
+    return errors
+
+
+def handle_pre_tool_use() -> int:
+    try:
+        payload = json.load(sys.stdin)
+    except json.JSONDecodeError:
+        return 0
+
+    # Detect Antigravity vs Claude Code payload schema
+    is_agy = "toolCall" in payload
+    cwd = payload.get("cwd")
+
+    if is_agy:
+        tool_call = payload.get("toolCall") or {}
+        tool_name = tool_call.get("name", "")
+        args = tool_call.get("args") or {}
+        command = args.get("CommandLine", "")
+        if tool_name != "run_command" or not isinstance(command, str):
+            print(json.dumps({"decision": "allow"}))
+            return 0
+    else:
+        tool_name = payload.get("tool_name", "")
+        tool_input = payload.get("tool_input") or {}
+        command = tool_input.get("command", "")
+        if tool_name != "Bash" or not isinstance(command, str):
+            return 0
+
+    all_errors: list[str] = []
+    for commit_args, env_vars in find_git_commit_invocations(command):
+        all_errors.extend(check_commit_invocation(commit_args, env_vars, cwd))
+
+    if all_errors:
+        reason = "Commit policy violation:\n- " + "\n- ".join(all_errors)
+        if is_agy:
+            print(json.dumps({"decision": "deny", "reason": reason}))
+        else:
+            print(
+                json.dumps(
+                    {
+                        "hookSpecificOutput": {
+                            "hookEventName": "PreToolUse",
+                            "permissionDecision": "deny",
+                            "permissionDecisionReason": reason,
+                        }
+                    }
+                )
+            )
+        return 0
+
+    if is_agy:
+        print(json.dumps({"decision": "allow"}))
+    return 0
+
+
+def handle_check_file(path_str: str) -> int:
+    allow_long = os.environ.get("AI_COMMIT_ALLOW_LONG") == "1"
+    raw_msg = Path(path_str).read_text(encoding="utf-8", errors="replace")
+    errors = validate_message(raw_msg, require_trailer=True, allow_long=allow_long)
+    if errors:
+        sys.stderr.write("AI commit policy violation:\n")
+        for err in errors:
+            sys.stderr.write(f"  - {err}\n")
+        return 1
+    return 0
+
+
+def main() -> int:
+    if len(sys.argv) == 3 and sys.argv[1] == "--check-file":
+        return handle_check_file(sys.argv[2])
+    return handle_pre_tool_use()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

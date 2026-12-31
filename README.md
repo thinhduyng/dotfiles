@@ -66,7 +66,16 @@ bottom status bar, `Alt+hjkl` vim-tmux-navigator, clipboard passthrough, TPM).
 ### `git`
 
 Applies `~/.gitconfig` (with `~/.gitconfig.local` include), `~/.config/git/ignore`,
-and `~/.git-hooks/commit-msg`.
+and `~/.git-hooks/commit-msg` (normalizes AI attribution lines to `Assisted-by: AI`,
+enforces concise single-line AI commits, and chains to repo-local `commit-msg` hooks).
+
+### `agents` (AI coding agents)
+
+Applies global commit rules (`~/.config/ai/commit-rules.md`, symlinked to
+`~/.claude/CLAUDE.md`, `~/.gemini/config/AGENTS.md`, `~/.gemini/GEMINI.md`, and
+`~/.codex/AGENTS.md`), Claude Code `~/.claude/settings.json` (`attribution` +
+`PreToolUse` hook), Antigravity `~/.gemini/config/hooks.json` (`PreToolUse` hook),
+and the shared validator `~/.local/bin/ai-commit-guard`.
 
 ### `nvim`
 
